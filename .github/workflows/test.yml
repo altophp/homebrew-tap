@@ -1,0 +1,30 @@
+name: test
+
+# Runs on every bump PR: installs the freshly released phar and runs the formula's
+# test block, so a bad sha or a phar that will not run blocks auto-merge.
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: Homebrew/actions/setup-homebrew@master
+
+      - name: Install and test formulae
+        run: |
+          shopt -s nullglob
+          for f in Formula/*.rb; do
+            if grep -q 'REPLACE_ON_FIRST_RELEASE' "$f"; then
+              echo "Skipping $f (placeholder, no release yet)"
+              continue
+            fi
+            echo "::group::$f"
+            brew audit --formula "$f" || true
+            brew install --formula "$f"
+            brew test --formula "$f"
+            echo "::endgroup::"
+          done
